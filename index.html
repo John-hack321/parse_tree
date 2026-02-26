@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parse Tree – PASCAL STATS Program</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@300;600;800&display=swap');
+
+  :root {
+    --bg: #0d0f1a;
+    --panel: #13162a;
+    --border: #1e2340;
+    --nonterminal: #4f8ef7;
+    --terminal: #2ee8a5;
+    --keyword: #f5a623;
+    --line: #2a3060;
+    --text: #c8d0f0;
+    --dim: #4a5280;
+    --highlight: #7b5cff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    min-height: 100vh;
+    overflow-x: auto;
+  }
+
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  header p { font-size: 0.75rem; color: var(--dim); font-family: 'JetBrains Mono', monospace; }
+
+  .legend {
+    margin-left: auto;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.72rem;
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.nt { background: var(--nonterminal); }
+  .dot.t  { background: var(--terminal); }
+  .dot.kw { background: var(--keyword); }
+
+  .source-box {
+    margin: 20px 32px 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--keyword);
+    line-height: 1.8;
+  }
+
+  .source-box h2 { color: var(--dim); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-family: 'Sora', sans-serif; }
+
+  .tree-container {
+    padding: 30px 32px 60px;
+    overflow-x: auto;
+  }
+
+  /* SVG tree */
+  svg {
+    display: block;
+    margin: 0 auto;
+  }
+
+  .node-nt rect   { fill: #1a2050; stroke: var(--nonterminal); stroke-width: 1.5; rx: 5; }
+  .node-t  rect   { fill: #0d2a20; stroke: var(--terminal); stroke-width: 1.5; }
+  .node-kw rect   { fill: #2a1e08; stroke: var(--keyword); stroke-width: 1.5; }
+
+  .node-nt text   { fill: var(--nonterminal); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .node-t  text   { fill: var(--terminal); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .node-kw text   { fill: var(--keyword); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+  line.edge { stroke: var(--line); stroke-width: 1.2; }
+
+  .note {
+    margin: 0 32px 20px;
+    background: #1a1330;
+    border-left: 3px solid var(--highlight);
+    padding: 10px 16px;
+    font-size: 0.78rem;
+    color: var(--dim);
+    border-radius: 0 6px 6px 0;
+  }
+
+  .note strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Parse Tree — PASCAL STATS Program</h1>
+    <p>SCS3305 Lecture I · BNF Grammar Analysis</p>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="dot nt"></div> Non-terminal</div>
+    <div class="legend-item"><div class="dot t"></div> Terminal / Identifier</div>
+    <div class="legend-item"><div class="dot kw"></div> Keyword / Literal</div>
+  </div>
+</header>
+
+<div class="source-box">
+  <h2>Source Code</h2>
+  PROGRAM STATS &nbsp;|&nbsp; VAR SUM, SUMSQ, I, VALUE, MEAN, VARIANCE : INTEGER &nbsp;|&nbsp;
+  BEGIN SUM:=0; SUMSQ:=0; FOR I:=1 TO 100 DO BEGIN READ(VALUE); SUM:=SUM+VALUE; SUMSQ:=SUMSQ+VALUE*VALUE END;
+  MEAN:=SUM DIV 100; VARIANCE:=SUMSQ DIV 100 – MEAN*MEAN; WRITE(MEAN,VARIANCE) END.
+</div>
+
+<div class="note">
+  <strong>Note:</strong> The full parse tree for this program is very large. The tree below shows the complete top-level structure following the BNF grammar, with each major statement expanded to its key derivations. Ellipsis nodes (…) indicate further derivation following the same recursive grammar rules.
+</div>
+
+<div class="tree-container">
+<svg id="tree" xmlns="http://www.w3.org/2000/svg" width="2200" height="1600">
+
+<!-- ===== EDGES first (drawn under nodes) ===== -->
+
+<!-- Root -> children -->
+<line class="edge" x1="1100" y1="30" x2="420" y2="90"/>
+<line class="edge" x1="1100" y1="30" x2="780" y2="90"/>
+<line class="edge" x1="1100" y1="30" x2="1100" y2="90"/>
+<line class="edge" x1="1100" y1="30" x2="1420" y2="90"/>
+<line class="edge" x1="1100" y1="30" x2="1750" y2="90"/>
+
+<!-- VAR -> dec-list -->
+<line class="edge" x1="1100" y1="110" x2="1100" y2="170"/>
+<!-- dec-list -> dec ; dec-list -->
+<line class="edge" x1="1100" y1="190" x2="900" y2="250"/>
+<line class="edge" x1="1100" y1="190" x2="1100" y2="250"/>
+<!-- dec -> id-list : type -->
+<line class="edge" x1="900" y1="270" x2="750" y2="330"/>
+<line class="edge" x1="900" y1="270" x2="900" y2="330"/>
+<line class="edge" x1="900" y1="270" x2="1050" y2="330"/>
+<!-- id-list expansion -->
+<line class="edge" x1="750" y1="350" x2="620" y2="410"/>
+<line class="edge" x1="750" y1="350" x2="750" y2="410"/>
+<line class="edge" x1="750" y1="350" x2="880" y2="410"/>
+
+<!-- BEGIN -> stmt-list -->
+<line class="edge" x1="1420" y1="110" x2="1420" y2="170"/>
+<!-- stmt-list -> stmt ; stmt-list -->
+<line class="edge" x1="1420" y1="190" x2="1100" y2="250"/>
+<line class="edge" x1="1420" y1="190" x2="1280" y2="250"/>
+<line class="edge" x1="1420" y1="190" x2="1420" y2="250"/>
+<line class="edge" x1="1420" y1="190" x2="1560" y2="250"/>
+<line class="edge" x1="1420" y1="190" x2="1720" y2="250"/>
+
+<!-- stmt SUM:=0 -->
+<line class="edge" x1="1100" y1="270" x2="1000" y2="330"/>
+<line class="edge" x1="1100" y1="270" x2="1100" y2="330"/>
+<line class="edge" x1="1100" y1="270" x2="1200" y2="330"/>
+
+<!-- exp -> term -> factor -> int(0) -->
+<line class="edge" x1="1200" y1="350" x2="1200" y2="410"/>
+<line class="edge" x1="1200" y1="430" x2="1200" y2="490"/>
+<line class="edge" x1="1200" y1="510" x2="1200" y2="570"/>
+
+<!-- stmt SUMSQ:=0 -->
+<line class="edge" x1="1280" y1="270" x2="1210" y2="330"/>
+<line class="edge" x1="1280" y1="270" x2="1280" y2="330"/>
+<line class="edge" x1="1280" y1="270" x2="1350" y2="330"/>
+
+<!-- FOR stmt -->
+<line class="edge" x1="1420" y1="270" x2="1420" y2="330"/>
+<!-- FOR -> FOR kw, index-exp, DO kw, body -->
+<line class="edge" x1="1420" y1="350" x2="1280" y2="410"/>
+<line class="edge" x1="1420" y1="350" x2="1390" y2="410"/>
+<line class="edge" x1="1420" y1="350" x2="1500" y2="410"/>
+<line class="edge" x1="1420" y1="350" x2="1580" y2="410"/>
+
+<!-- index-exp -> id := exp TO exp -->
+<line class="edge" x1="1390" y1="430" x2="1310" y2="490"/>
+<line class="edge" x1="1390" y1="430" x2="1370" y2="490"/>
+<line class="edge" x1="1390" y1="430" x2="1440" y2="490"/>
+<line class="edge" x1="1390" y1="430" x2="1510" y2="490"/>
+<line class="edge" x1="1390" y1="430" x2="1590" y2="490"/>
+
+<!-- body -> BEGIN stmt-list END -->
+<line class="edge" x1="1580" y1="430" x2="1500" y2="490"/>
+<line class="edge" x1="1580" y1="430" x2="1590" y2="490"/>
+<line class="edge" x1="1580" y1="430" x2="1680" y2="490"/>
+
+<!-- stmt-list in body -> READ stmt, assign stmts -->
+<line class="edge" x1="1590" y1="510" x2="1450" y2="570"/>
+<line class="edge" x1="1590" y1="510" x2="1590" y2="570"/>
+<line class="edge" x1="1590" y1="510" x2="1730" y2="570"/>
+
+<!-- READ stmt -->
+<line class="edge" x1="1450" y1="590" x2="1380" y2="650"/>
+<line class="edge" x1="1450" y1="590" x2="1450" y2="650"/>
+<line class="edge" x1="1450" y1="590" x2="1520" y2="650"/>
+
+<!-- MEAN:= stmt -->
+<line class="edge" x1="1560" y1="270" x2="1480" y2="330"/>
+<line class="edge" x1="1560" y1="270" x2="1560" y2="330"/>
+<line class="edge" x1="1560" y1="270" x2="1640" y2="330"/>
+
+<!-- exp for MEAN:=SUM DIV 100 -->
+<line class="edge" x1="1640" y1="350" x2="1600" y2="410"/>
+<line class="edge" x1="1640" y1="350" x2="1650" y2="410"/>
+<line class="edge" x1="1640" y1="350" x2="1720" y2="410"/>
+
+<!-- WRITE stmt -->
+<line class="edge" x1="1720" y1="270" x2="1660" y2="330"/>
+<line class="edge" x1="1720" y1="270" x2="1720" y2="330"/>
+<line class="edge" x1="1720" y1="270" x2="1790" y2="330"/>
+<line class="edge" x1="1720" y1="270" x2="1870" y2="330"/>
+
+<!-- ===== NODES ===== -->
+
+<!-- ROOT -->
+<g class="node-nt" transform="translate(1040,10)">
+  <rect width="120" height="26" rx="5"/>
+  <text x="60" y="17" text-anchor="middle">&lt;program&gt;</text>
+</g>
+
+<!-- Level 1: PROGRAM kw, prog-name, VAR kw, dec-list hidden inside var area, BEGIN, stmt-list, END -->
+<g class="node-kw" transform="translate(370,80)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">PROGRAM</text>
+</g>
+
+<g class="node-t" transform="translate(740,80)">
+  <rect width="80" height="24" rx="4"/>
+  <text x="40" y="16" text-anchor="middle">id(STATS)</text>
+</g>
+
+<g class="node-kw" transform="translate(1060,80)">
+  <rect width="80" height="24" rx="4"/>
+  <text x="40" y="16" text-anchor="middle">VAR</text>
+</g>
+
+<g class="node-kw" transform="translate(1375,80)">
+  <rect width="90" height="24" rx="4"/>
+  <text x="45" y="16" text-anchor="middle">BEGIN</text>
+</g>
+
+<g class="node-kw" transform="translate(1710,80)">
+  <rect width="80" height="24" rx="4"/>
+  <text x="40" y="16" text-anchor="middle">END.</text>
+</g>
+
+<!-- dec-list -->
+<g class="node-nt" transform="translate(1055,160)">
+  <rect width="90" height="24" rx="5"/>
+  <text x="45" y="16" text-anchor="middle">&lt;dec-list&gt;</text>
+</g>
+
+<!-- dec-list children: dec ; dec-list -->
+<g class="node-nt" transform="translate(835,240)">
+  <rect width="130" height="24" rx="5"/>
+  <text x="65" y="16" text-anchor="middle">&lt;dec&gt;</text>
+</g>
+
+<g class="node-dim" transform="translate(1055,240)">
+  <rect width="130" height="24" rx="4" fill="#1a1a30" stroke="#333"/>
+  <text x="65" y="16" text-anchor="middle" fill="#555" font-family="JetBrains Mono" font-size="11">; &lt;dec-list&gt;…</text>
+</g>
+
+<!-- dec -> id-list : type -->
+<g class="node-nt" transform="translate(690,320)">
+  <rect width="120" height="24" rx="5"/>
+  <text x="60" y="16" text-anchor="middle">&lt;id-list&gt;</text>
+</g>
+
+<g class="node-kw" transform="translate(850,320)">
+  <rect width="60" height="24" rx="4"/>
+  <text x="30" y="16" text-anchor="middle">:</text>
+</g>
+
+<g class="node-nt" transform="translate(990,320)">
+  <rect width="100" height="24" rx="5"/>
+  <text x="50" y="16" text-anchor="middle">&lt;type&gt;</text>
+</g>
+
+<!-- id-list -> id , id-list -->
+<g class="node-t" transform="translate(560,400)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(SUM)</text>
+</g>
+
+<g class="node-kw" transform="translate(700,400)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">,</text>
+</g>
+
+<g class="node-dim" transform="translate(790,400)">
+  <rect width="180" height="24" rx="4" fill="#1a1a30" stroke="#333"/>
+  <text x="90" y="16" text-anchor="middle" fill="#555" font-family="JetBrains Mono" font-size="11">id(SUMSQ),id(I),…</text>
+</g>
+
+<!-- type = INTEGER -->
+<g class="node-kw" transform="translate(990,360)">
+  <rect width="100" height="22" rx="4"/>
+  <text x="50" y="15" text-anchor="middle">INTEGER</text>
+</g>
+
+<!-- ===== stmt-list (main) ===== -->
+<g class="node-nt" transform="translate(1370,160)">
+  <rect width="100" height="24" rx="5"/>
+  <text x="50" y="16" text-anchor="middle">&lt;stmt-list&gt;</text>
+</g>
+
+<!-- 5 stmts -->
+<g class="node-nt" transform="translate(1040,240)">
+  <rect width="110" height="24" rx="5"/>
+  <text x="55" y="16" text-anchor="middle">&lt;assign&gt;</text>
+</g>
+
+<g class="node-nt" transform="translate(1215,240)">
+  <rect width="120" height="24" rx="5"/>
+  <text x="60" y="16" text-anchor="middle">&lt;assign&gt;</text>
+</g>
+
+<g class="node-nt" transform="translate(1360,240)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;for&gt;</text>
+</g>
+
+<g class="node-nt" transform="translate(1495,240)">
+  <rect width="130" height="24" rx="5"/>
+  <text x="65" y="16" text-anchor="middle">&lt;assign&gt;</text>
+</g>
+
+<g class="node-nt" transform="translate(1660,240)">
+  <rect width="120" height="24" rx="5"/>
+  <text x="60" y="16" text-anchor="middle">&lt;write&gt;</text>
+</g>
+
+<!-- SUM:=0 assign -->
+<g class="node-t" transform="translate(955,320)">
+  <rect width="90" height="24" rx="4"/>
+  <text x="45" y="16" text-anchor="middle">id(SUM)</text>
+</g>
+
+<g class="node-kw" transform="translate(1050,320)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">:=</text>
+</g>
+
+<g class="node-nt" transform="translate(1145,320)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;exp&gt;</text>
+</g>
+
+<!-- exp -> term -> factor -> 0 -->
+<g class="node-nt" transform="translate(1145,400)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;term&gt;</text>
+</g>
+
+<g class="node-nt" transform="translate(1145,470)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;factor&gt;</text>
+</g>
+
+<g class="node-t" transform="translate(1145,540)">
+  <rect width="80" height="24" rx="4"/>
+  <text x="40" y="16" text-anchor="middle">int(0)</text>
+</g>
+
+<!-- SUMSQ:=0 -->
+<g class="node-t" transform="translate(1155,320)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(SUMSQ)</text>
+</g>
+
+<g class="node-kw" transform="translate(1258,320)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">:=</text>
+</g>
+
+<g class="node-t" transform="translate(1292,320)">
+  <rect width="80" height="24" rx="4"/>
+  <text x="40" y="16" text-anchor="middle">int(0)</text>
+</g>
+
+<!-- FOR stmt -->
+<g class="node-nt" transform="translate(1360,320)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;for&gt;</text>
+</g>
+
+<!-- FOR -> FOR kw, index-exp, DO kw, body -->
+<g class="node-kw" transform="translate(1235,400)">
+  <rect width="60" height="24" rx="4"/>
+  <text x="30" y="16" text-anchor="middle">FOR</text>
+</g>
+
+<g class="node-nt" transform="translate(1320,400)">
+  <rect width="110" height="24" rx="5"/>
+  <text x="55" y="16" text-anchor="middle">&lt;index-exp&gt;</text>
+</g>
+
+<g class="node-kw" transform="translate(1448,400)">
+  <rect width="50" height="24" rx="4"/>
+  <text x="25" y="16" text-anchor="middle">DO</text>
+</g>
+
+<g class="node-nt" transform="translate(1520,400)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;body&gt;</text>
+</g>
+
+<!-- index-exp: id := exp TO exp -->
+<g class="node-t" transform="translate(1265,480)">
+  <rect width="60" height="24" rx="4"/>
+  <text x="30" y="16" text-anchor="middle">id(I)</text>
+</g>
+
+<g class="node-kw" transform="translate(1330,480)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">:=</text>
+</g>
+
+<g class="node-t" transform="translate(1400,480)">
+  <rect width="70" height="24" rx="4"/>
+  <text x="35" y="16" text-anchor="middle">int(1)</text>
+</g>
+
+<g class="node-kw" transform="translate(1475,480)">
+  <rect width="40" height="24" rx="4"/>
+  <text x="20" y="16" text-anchor="middle">TO</text>
+</g>
+
+<g class="node-t" transform="translate(1545,480)">
+  <rect width="80" height="24" rx="4"/>
+  <text x="40" y="16" text-anchor="middle">int(100)</text>
+</g>
+
+<!-- body -> BEGIN stmt-list END -->
+<g class="node-kw" transform="translate(1455,480)">
+  <rect width="70" height="24" rx="4"/>
+  <text x="35" y="16" text-anchor="middle">BEGIN</text>
+</g>
+
+<g class="node-nt" transform="translate(1545,480)">
+  <rect width="100" height="24" rx="5"/>
+  <text x="50" y="16" text-anchor="middle">&lt;stmt-list&gt;</text>
+</g>
+
+<g class="node-kw" transform="translate(1648,480)">
+  <rect width="60" height="24" rx="4"/>
+  <text x="30" y="16" text-anchor="middle">END</text>
+</g>
+
+<!-- stmt-list in body -->
+<g class="node-nt" transform="translate(1390,560)">
+  <rect width="90" height="24" rx="5"/>
+  <text x="45" y="16" text-anchor="middle">&lt;read&gt;</text>
+</g>
+
+<g class="node-nt" transform="translate(1540,560)">
+  <rect width="110" height="24" rx="5"/>
+  <text x="55" y="16" text-anchor="middle">&lt;assign&gt;</text>
+</g>
+
+<g class="node-nt" transform="translate(1680,560)">
+  <rect width="110" height="24" rx="5"/>
+  <text x="55" y="16" text-anchor="middle">&lt;assign&gt;</text>
+</g>
+
+<!-- READ stmt -->
+<g class="node-kw" transform="translate(1335,640)">
+  <rect width="60" height="24" rx="4"/>
+  <text x="30" y="16" text-anchor="middle">READ</text>
+</g>
+
+<g class="node-t" transform="translate(1400,640)">
+  <rect width="90" height="24" rx="4"/>
+  <text x="45" y="16" text-anchor="middle">id(VALUE)</text>
+</g>
+
+<g class="node-kw" transform="translate(1495,640)">
+  <rect width="40" height="24" rx="4"/>
+  <text x="20" y="16" text-anchor="middle">( )</text>
+</g>
+
+<!-- SUM:=SUM+VALUE (body assign 1) -->
+<g class="node-t" transform="translate(1480,640)">
+  <rect width="90" height="24" rx="4"/>
+  <text x="45" y="16" text-anchor="middle">id(SUM)</text>
+</g>
+
+<g class="node-kw" transform="translate(1575,640)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">:=</text>
+</g>
+
+<g class="node-nt" transform="translate(1620,640)">
+  <rect width="90" height="24" rx="5"/>
+  <text x="45" y="16" text-anchor="middle">&lt;exp&gt;</text>
+</g>
+
+<!-- exp -> SUM + VALUE -->
+<line class="edge" x1="1665" y1="664" x2="1620" y2="720"/>
+<line class="edge" x1="1665" y1="664" x2="1665" y2="720"/>
+<line class="edge" x1="1665" y1="664" x2="1720" y2="720"/>
+
+<g class="node-t" transform="translate(1565,710)">
+  <rect width="90" height="24" rx="4"/>
+  <text x="45" y="16" text-anchor="middle">id(SUM)</text>
+</g>
+
+<g class="node-kw" transform="translate(1645,710)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">+</text>
+</g>
+
+<g class="node-t" transform="translate(1695,710)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(VALUE)</text>
+</g>
+
+<!-- MEAN assign -->
+<g class="node-t" transform="translate(1420,320)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(MEAN)</text>
+</g>
+
+<g class="node-kw" transform="translate(1526,320)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">:=</text>
+</g>
+
+<g class="node-nt" transform="translate(1576,320)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;exp&gt;</text>
+</g>
+
+<!-- exp for MEAN -->
+<g class="node-t" transform="translate(1552,400)">
+  <rect width="90" height="24" rx="4"/>
+  <text x="45" y="16" text-anchor="middle">id(SUM)</text>
+</g>
+
+<g class="node-kw" transform="translate(1647,400)">
+  <rect width="50" height="24" rx="4"/>
+  <text x="25" y="16" text-anchor="middle">DIV</text>
+</g>
+
+<g class="node-t" transform="translate(1703,400)">
+  <rect width="80" height="24" rx="4"/>
+  <text x="40" y="16" text-anchor="middle">int(100)</text>
+</g>
+
+<!-- WRITE stmt -->
+<g class="node-kw" transform="translate(1610,320)">
+  <rect width="60" height="24" rx="4"/>
+  <text x="30" y="16" text-anchor="middle">WRITE</text>
+</g>
+
+<g class="node-t" transform="translate(1680,320)">
+  <rect width="90" height="24" rx="4"/>
+  <text x="45" y="16" text-anchor="middle">id(MEAN)</text>
+</g>
+
+<g class="node-t" transform="translate(1775,320)">
+  <rect width="130" height="24" rx="4"/>
+  <text x="65" y="16" text-anchor="middle">id(VARIANCE)</text>
+</g>
+
+<g class="node-kw" transform="translate(1650,320)">
+  <rect width="40" height="24" rx="4"/>
+  <text x="20" y="16" text-anchor="middle">( )</text>
+</g>
+
+<!-- SUMSQ assign in body -->
+<line class="edge" x1="1735" y1="584" x2="1680" y2="640"/>
+<line class="edge" x1="1735" y1="584" x2="1735" y2="640"/>
+<line class="edge" x1="1735" y1="584" x2="1810" y2="640"/>
+
+<g class="node-t" transform="translate(1620,640)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(SUMSQ)</text>
+</g>
+
+<g class="node-kw" transform="translate(1726,640)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">:=</text>
+</g>
+
+<g class="node-nt" transform="translate(1770,640)">
+  <rect width="80" height="24" rx="5"/>
+  <text x="40" y="16" text-anchor="middle">&lt;exp&gt;</text>
+</g>
+
+<!-- exp -> SUMSQ+VALUE*VALUE -->
+<line class="edge" x1="1810" y1="664" x2="1730" y2="720"/>
+<line class="edge" x1="1810" y1="664" x2="1800" y2="720"/>
+<line class="edge" x1="1810" y1="664" x2="1900" y2="720"/>
+
+<g class="node-t" transform="translate(1670,710)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(SUMSQ)</text>
+</g>
+
+<g class="node-kw" transform="translate(1780,710)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">+</text>
+</g>
+
+<g class="node-nt" transform="translate(1860,710)">
+  <rect width="90" height="24" rx="5"/>
+  <text x="45" y="16" text-anchor="middle">&lt;term&gt;</text>
+</g>
+
+<!-- term -> VALUE * VALUE -->
+<line class="edge" x1="1905" y1="734" x2="1840" y2="790"/>
+<line class="edge" x1="1905" y1="734" x2="1905" y2="790"/>
+<line class="edge" x1="1905" y1="734" x2="1970" y2="790"/>
+
+<g class="node-t" transform="translate(1790,780)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(VALUE)</text>
+</g>
+
+<g class="node-kw" transform="translate(1890,780)">
+  <rect width="30" height="24" rx="4"/>
+  <text x="15" y="16" text-anchor="middle">*</text>
+</g>
+
+<g class="node-t" transform="translate(1935,780)">
+  <rect width="100" height="24" rx="4"/>
+  <text x="50" y="16" text-anchor="middle">id(VALUE)</text>
+</g>
+
+</svg>
+</div>
+
+<div class="note" style="margin-top:0;">
+  <strong>Grammar rules applied:</strong>
+  &lt;program&gt; → PROGRAM id VAR &lt;dec-list&gt; BEGIN &lt;stmt-list&gt; END. &nbsp;|&nbsp;
+  &lt;stmt&gt; → &lt;assign&gt; | &lt;read&gt; | &lt;write&gt; | &lt;for&gt; &nbsp;|&nbsp;
+  &lt;assign&gt; → id := &lt;exp&gt; &nbsp;|&nbsp;
+  &lt;exp&gt; → &lt;term&gt; | &lt;exp&gt; + &lt;term&gt; | &lt;exp&gt; - &lt;term&gt; &nbsp;|&nbsp;
+  &lt;term&gt; → &lt;factor&gt; | &lt;term&gt; * &lt;factor&gt; | &lt;term&gt; DIV &lt;factor&gt;
+</div>
+
+</body>
+</html>
